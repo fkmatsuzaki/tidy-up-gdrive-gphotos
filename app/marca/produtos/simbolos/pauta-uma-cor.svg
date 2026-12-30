@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Pauta">
-  <!-- Letra vazada. A cor vem de currentColor (preto quando usado em <img>). -->
-  <path fill="currentColor" fill-rule="evenodd" d="M3,0L40,4L38,37L0,40ZM11,8L27,8L33,13.5L32,20.5L26.5,25L19,25L19,33L11,33ZM19,14L19,19L23.5,19L25.5,16.5L23.5,14Z"/>
-</svg>

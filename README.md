@@ -94,8 +94,15 @@ Nunca envie fotos, listas ou bancos de dados reais em um commit. O `.gitignore` 
 
 ## Licença
 
-O código usa a licença [MIT](LICENSE). O programa é oferecido sem garantia: teste antes com uma pasta pequena e mantenha um backup.
+O código usa a licença [Apache 2.0](LICENSE). Você pode usar, modificar e redistribuir, inclusive comercialmente, desde que **mantenha os créditos**:
 
-**A marca não está incluída na licença MIT.** O nome e o bloco FKM, os símbolos, os objetos de papel e a identidade Recorte, em `app/marca/assinatura` e `app/marca/produtos`, são de uso reservado. Se você publicar uma versão modificada, troque-os pelos seus.
+- inclua a licença e o conteúdo do arquivo [NOTICE](NOTICE);
+- mantenha os avisos de autoria e indique os arquivos que você mudou.
+
+Crédito sugerido: *Baseado no [Organizador de Fotos](https://github.com/fkmatsuzaki/tidy-up-gdrive-gphotos), de fkmatsuzaki (FKM).*
+
+O programa é oferecido sem garantia: teste antes com uma pasta pequena e mantenha um backup.
+
+**A marca não está incluída na licença Apache 2.0.** O nome e o bloco FKM, os símbolos, os objetos de papel e a identidade Recorte, em `app/marca/assinatura` e `app/marca/produtos`, são de uso reservado. Se você publicar uma versão modificada, troque-os pelos seus.
 
 As fontes têm licença própria (OFL), em `app/marca/fontes`.

@@ -2,8 +2,6 @@
 
 Para sites e aplicativos. Os posts seguem outro manual, que não está neste repositório.
 
-Vence, Pauta e Acervo são produtos de exemplo. Servem de modelo para os reais.
-
 ## Arquivos
 
 | Arquivo | Uso |
@@ -21,7 +19,7 @@ Copie para o projeto esta pasta e `marca/fontes/`. Ajuste os caminhos:
 <link rel="stylesheet" href="fontes/fonts.css">
 <link rel="stylesheet" href="produtos/tokens.css">
 <link rel="stylesheet" href="produtos/aguarde.css">
-<link rel="icon" type="image/svg+xml" href="produtos/simbolos/vence.svg">
+<link rel="icon" type="image/svg+xml" href="produtos/simbolos/organizador.svg">
 ```
 
 O tema segue o sistema. Para fixar, use `data-tema="dia"` ou `data-tema="noite"` no `<html>`.
@@ -121,7 +119,7 @@ O papel troca de corte em quatro quadros, como stop-motion. Sem giro nem transi�
 <div class="aguarde" role="status">
   <div class="aguarde-simbolo" aria-hidden="true">
     <span class="aguarde-papel"></span>
-    <svg viewBox="0 0 40 40"><path fill="#14202B" d="M8,8.5L16.5,9L20.5,23L25,8L33,8.5L25,32L16,32Z"/></svg>
+    <svg viewBox="0 0 40 40"><path fill="#14202B" fill-rule="evenodd" d="M14,8L26.5,8.5L33,15L32.5,26L26,32L13.5,31.5L7,25L7.5,14.5ZM17,15L14.5,17.5L14.5,22.5L17,25L23,25L25.5,22.5L25.5,17.5L23,15Z"/></svg>
   </div>
   Abrindo suas cobranças…
 </div>
