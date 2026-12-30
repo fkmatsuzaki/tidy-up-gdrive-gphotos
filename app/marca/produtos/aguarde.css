@@ -1,0 +1,64 @@
+/* =====================================================================
+   Produtos FKM · animações de espera
+   Carregue depois de tokens.css. Marcação e regras de uso em guia.md.
+   O papel troca de corte em quatro quadros, sem transição suave.
+   ===================================================================== */
+
+/* Só o papel se mexe. A letra fica parada por cima. */
+.aguarde-papel {
+  display: block;
+  background: var(--fkm-ambar);
+  clip-path: polygon(0 7%, 100% 0, 92% 100%, 5% 92%);
+  animation: fkm-corte 1.2s steps(1) infinite;
+}
+@keyframes fkm-corte {
+  0%   { clip-path: polygon(0 7%, 100% 0, 92% 100%, 5% 92%); }
+  25%  { clip-path: polygon(8% 0, 100% 10%, 95% 93%, 0 100%); }
+  50%  { clip-path: polygon(0 0, 90% 8%, 100% 100%, 8% 90%); }
+  75%  { clip-path: polygon(4% 10%, 96% 3%, 100% 91%, 0 97%); }
+}
+
+/* ---- símbolo: abrir o app, trocar de tela ---- */
+.aguarde {
+  --aguarde-sombra: var(--fkm-sombra);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fkm-e5);
+  font: 600 var(--fkm-t-texto)/1.4 var(--fkm-fonte);
+  color: var(--fkm-texto);
+  animation: fkm-surge .5s steps(1);   /* só aparece depois de meio segundo */
+}
+[data-area="escura"] .aguarde { --aguarde-sombra: var(--fkm-marinho-fundo); }
+.aguarde-simbolo {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(5px 6px 0 var(--aguarde-sombra));
+}
+.aguarde-simbolo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes fkm-surge { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- botão principal enquanto envia ou salva ---- */
+.botao.principal.enviando,
+.botao.principal.enviando:active {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fkm-e3);
+  background: color-mix(in srgb, var(--fkm-ambar) 42%, white);
+  box-shadow: none;
+  transform: none;
+  cursor: progress;
+}
+.enviando .aguarde-papel {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--fkm-tinta);
+}
+
+/* Quem pede menos movimento vê o papel parado e o texto. */
+@media (prefers-reduced-motion: reduce) {
+  .aguarde-papel { animation: none; }
+}

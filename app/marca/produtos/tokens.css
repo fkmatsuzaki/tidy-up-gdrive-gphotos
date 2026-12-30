@@ -1,0 +1,83 @@
+/* =====================================================================
+   Produtos FKM · tokens da identidade "Recorte"
+   Para sites e aplicativos. Os posts usam marca/tokens.css, não este arquivo.
+   Fontes: carregue marca/fontes/fonts.css antes.
+
+   Tema: segue o sistema. Para fixar, use data-tema="dia" ou "noite" no
+   <html> ou em qualquer bloco. Áreas marinho levam data-area="escura".
+   light-dark() pede Chrome/Edge 123, Safari 17.5 ou Firefox 120 em diante.
+   ===================================================================== */
+:root {
+  color-scheme: light dark;
+
+  /* ---- cores da marca (fixas nos dois temas) ---- */
+  --fkm-marinho:       #102A40;
+  --fkm-marinho-fundo: #071725;
+  --fkm-papel:         #F6F4EA;
+  --fkm-tinta:         #14202B;
+  --fkm-ambar:         #FFB53D;  /* símbolo e ação principal */
+  --fkm-ceu:           #68D4F1;  /* seleção e apoio */
+  --fkm-nevoa:         #B9C6CC;  /* sombra de papel em fundo claro */
+
+  /* ---- papéis: light-dark(dia, noite) ---- */
+  --fkm-chao:        light-dark(#F6F4EA, #071725);  /* fundo da tela */
+  --fkm-folha:       light-dark(#FFFFFF, #102A40);  /* tabela, campo, caixa */
+  --fkm-texto:       light-dark(#14202B, #F6F4EA);
+  --fkm-texto-mudo:  light-dark(#52616E, #A9B8C4);
+  --fkm-linha:       light-dark(#D8DCDC, #2B4254);  /* 1 px, entre linhas */
+  --fkm-borda:       light-dark(#14202B, #8095A4);  /* 2 px, no que se clica */
+  --fkm-sombra:      light-dark(#14202B, #3F5A6E);  /* sombra do botão principal */
+  --fkm-menu:        #102A40;
+  --fkm-aviso:       light-dark(#102A40, #1B3C56);  /* faixa de aviso, texto papel */
+  --fkm-link:        light-dark(#0B6480, #68D4F1);
+  --fkm-foco:        light-dark(#0B6480, #68D4F1);
+  --fkm-erro:        light-dark(#A32B20, #FFB3A8);
+
+  /* ---- situações: sempre com ícone e texto ---- */
+  --fkm-ok-fundo:       light-dark(#DDF1E5, #123D33);
+  --fkm-ok-texto:       light-dark(#17633F, #8FE3B6);
+  --fkm-atencao-fundo:  light-dark(#FFE9C2, #4A3510);
+  --fkm-atencao-texto:  light-dark(#6B4300, #FFD08A);
+  --fkm-problema-fundo: light-dark(#FBE3DF, #4D221F);
+  --fkm-problema-texto: light-dark(#A32B20, #FFB3A8);
+  --fkm-info-fundo:     light-dark(#DDF4FB, #0F4254);
+  --fkm-info-texto:     light-dark(#0B4F66, #9BE3F7);
+
+  /* ---- tipografia ---- */
+  --fkm-fonte:      'Montserrat', 'Arial Black', system-ui, sans-serif;
+  --fkm-fonte-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --fkm-t-fita:   clamp(2.125rem, 4.6vw, 3.75rem);  /* 800, caixa alta, só em fita */
+  --fkm-t-secao:  clamp(1.75rem, 3.4vw, 2.625rem);  /* 800, título de seção no site */
+  --fkm-t-tela:   1.75rem;    /* 800, título de tela no app */
+  --fkm-t-bloco:  1.125rem;   /* 700 */
+  --fkm-t-texto:  1rem;       /* 500 */
+  --fkm-t-rotulo: .9375rem;   /* 600 */
+  --fkm-t-apoio:  .875rem;    /* 500, o menor tamanho */
+
+  /* ---- medidas ---- */
+  --fkm-e1: 4px;  --fkm-e2: 8px;  --fkm-e3: 12px;  --fkm-e4: 16px;
+  --fkm-e5: 24px; --fkm-e6: 32px; --fkm-e7: 48px;
+  --fkm-contorno: 2px;
+  --fkm-toque: 48px;        /* altura de botão e campo; nunca abaixo de 44 px */
+
+  /* ---- recorte (veja as doses no guia) ---- */
+  --fkm-corte-fita:  polygon(0 6%, 98% 0, 100% 92%, 2% 100%);
+  --fkm-corte-folha: polygon(0 2%, 99% 0, 100% 97%, 1% 100%);
+  --fkm-corte-campo: polygon(8% 8%, 52% 0, 96% 10%, 100% 72%, 72% 100%, 14% 94%, 0 48%);
+  --fkm-sombra-botao: 4px 4px 0 var(--fkm-sombra);   /* box-shadow */
+}
+
+[data-tema="dia"]   { color-scheme: light; }
+[data-tema="noite"] { color-scheme: dark; }
+
+/* Cabeçalho, menu, capa e rodapé em marinho: foco em céu, texto em papel. */
+[data-area="escura"] {
+  color-scheme: dark;
+  color: var(--fkm-papel);
+  --fkm-foco: var(--fkm-ceu);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--fkm-foco);
+  outline-offset: 3px;
+}

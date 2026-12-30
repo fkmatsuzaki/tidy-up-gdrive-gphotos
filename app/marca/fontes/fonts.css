@@ -1,0 +1,36 @@
+/* Local fonts. Sources and OFL-1.1 licenses: proveniencia.json. */
+@font-face {
+  font-family: 'Oswald';
+  src: url('./Oswald-Variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 200 700;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('./Montserrat-Variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./IBMPlexMono-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./IBMPlexMono-SemiBold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./IBMPlexMono-Bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}

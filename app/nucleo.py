@@ -87,6 +87,9 @@ def banco():
         camera INT, data TEXT, precisao TEXT, fonte TEXT, lido INT DEFAULT 0, erro TEXT DEFAULT '');
       CREATE TABLE IF NOT EXISTS ia(caminho TEXT, modelo TEXT, versao TEXT, tipo TEXT, PRIMARY KEY(caminho, modelo, versao));
       CREATE TABLE IF NOT EXISTS decisoes(caminho TEXT PRIMARY KEY, tema TEXT, quando TEXT);
+      CREATE TABLE IF NOT EXISTS marcas(caminho TEXT PRIMARY KEY, marca TEXT, quando TEXT);
+      INSERT OR IGNORE INTO marcas SELECT caminho,'pular',quando FROM decisoes WHERE tema='fora';
+      DELETE FROM decisoes WHERE tema='fora';
       CREATE TABLE IF NOT EXISTS copias(origem TEXT PRIMARY KEY, destino TEXT, sha TEXT, resultado TEXT, quando TEXT);''')
     return db
 
@@ -585,6 +588,7 @@ def planejar(db, c):
     """Monta o plano inteiro na memória. Não lê nem altera nenhuma foto."""
     G, ruins = grupos(db)
     decid = dict(db.execute('SELECT caminho,tema FROM decisoes'))
+    marcas = dict(db.execute('SELECT caminho,marca FROM marcas'))
     ia = dict(db.execute('SELECT caminho,tipo FROM ia WHERE modelo=? AND versao=?', (c['modelo'], VERSAO_IA))) if c['ia'] else {}
     ja = {o: d for o, d in db.execute("SELECT origem,destino FROM copias WHERE resultado IN('copiado','ja_estava')")}
     albuns = {chave(p) for p in c['albuns']}
@@ -595,7 +599,7 @@ def planejar(db, c):
         tema = next((t for t in (tema_por_nome(p, c) for p in P) if t), '')
         origem_tema = 'nome ou pasta' if tema else ''
         visto = next((TIPOS[ia[p]] for p in P if p in ia), '')
-        # Uma mensagem só sai de Mensagens se o tema visto pela IA tiver pasta própria ou não for copiado.
+        # Uma mensagem só sai de Mensagens se o tema visto pela IA tiver pasta própria ou for pulado.
         if visto and visto != 'acervo' and (not tema or tema == 'mensagens' and c['temas'][visto]['acao'] != 'junto'):
             tema, origem_tema = visto, 'IA'
         if m := next((decid[p] for p in P if p in decid), ''):
@@ -603,9 +607,12 @@ def planejar(db, c):
         tema = tema or 'acervo'
         if tema.startswith('meu:') and tema[4:] not in [t['nome'] for t in c['personalizados']]:
             tema, origem_tema = 'acervo', ''
-        acao = 'fora' if tema == 'fora' else c['temas'][tema]['acao'] if tema in c['temas'] else 'separar'
+        acao = c['temas'][tema]['acao'] if tema in c['temas'] else 'separar'
+        # O que a pessoa marcou na foto vale mais do que a regra do tema.
+        marca = next((marcas[p] for p in P if p in marcas), '')
+        estado = marca or ('pular' if acao == 'fora' else 'copiar')
         i = {'origem': r['caminho'], 'copias': P, 'bytes': r['bytes'], 'mtime': r['mtime'], 'sha': r['sha'] or '', 'tipo': r['tipo'], 'tema': tema,
-             'por': origem_tema, 'data': r['data'] or '', 'precisao': r['precisao'] or '', 'fonte': r['fonte'] or '', 'erro': r['erro'], 'fora': acao == 'fora',
+             'por': origem_tema, 'data': r['data'] or '', 'precisao': r['precisao'] or '', 'fonte': r['fonte'] or '', 'erro': r['erro'], 'estado': estado, 'marcado': bool(marca),
              'junto': acao == 'junto', 'album': '', 'destino': '', 'feito': False}
         if not i['data'] and c['usar_mtime'] and (d := do_timestamp(r['mtime'])):
             i.update(data=d.isoformat(' ', 'seconds'), precisao='dia', fonte='data do arquivo (fraca)')
@@ -620,9 +627,9 @@ def planejar(db, c):
     for i in itens:
         pronto = next((ja[p] for p in i['copias'] if p in ja), '')
         if pronto and dentro(pronto, c['destino']):
-            i.update(destino=pronto, feito=True, fora=False)
+            i.update(destino=pronto, feito=True, estado='copiar')
             continue
-        if i['fora']:
+        if i['estado'] != 'copiar':
             continue
         t = i['tema']
         ano, mes = i['data'][:4], i['data'][5:7] if i['precisao'] in ('dia', 'mes') else ''
@@ -644,7 +651,9 @@ def resumo(itens, ruins, c):
     vai = [i for i in itens if i['destino']]
     return {'arquivos': sum(len(i['copias']) for i in itens) + len(ruins), 'unicos': len(itens), 'repetidos': sum(len(i['copias']) - 1 for i in itens),
             'bytes_repetidos': sum((len(i['copias']) - 1) * i['bytes'] for i in itens), 'ilegiveis': len(ruins),
-            'fora': sum(i['fora'] for i in itens), 'copiar': sum(not i['feito'] for i in vai), 'feitos': sum(i['feito'] for i in vai),
+            'estados': {e: sum(i['estado'] == e for i in itens) for e in ('copiar', 'pular', 'descartar')},
+            'arquivos_descartar': sum(len(i['copias']) for i in itens if i['estado'] == 'descartar'),
+            'bytes_descartar': sum(len(i['copias']) * i['bytes'] for i in itens if i['estado'] == 'descartar'), 'copiar': sum(not i['feito'] for i in vai), 'feitos': sum(i['feito'] for i in vai),
             'bytes_copiar': sum(i['bytes'] for i in vai if not i['feito']), 'sem_data': sum(not i['data'] for i in itens),
             'com_defeito': sum(bool(i['erro']) for i in itens),
             'temas': collections.Counter(i['tema'] for i in itens), 'fontes': collections.Counter(i['fonte'] or 'sem pista' for i in itens),
@@ -660,18 +669,22 @@ def livre(p):
     return shutil.disk_usage(p).free
 
 
-def exportar(itens, ruins):
-    """Plano em CSV, para abrir no Excel. Cada chamada cria um arquivo novo."""
-    base, k = f'plano_{time.strftime("%Y-%m-%d_%H%M%S")}', 1
+def exportar(itens, ruins, descarte=False):
+    """Plano em CSV, para abrir no Excel. Com descarte, uma linha por arquivo marcado para descartar. Cada chamada cria um arquivo novo."""
+    base, k = f'{"descartar" if descarte else "plano"}_{time.strftime("%Y-%m-%d_%H%M%S")}', 1
     while (alvo := DADOS / f'{base}{f"_{k}" if k > 1 else ""}.csv').exists():
         k += 1
     # Um nome de arquivo que começa com = + - @ seria lido como fórmula pelo Excel.
     seguro = lambda v: "'" + v if isinstance(v, str) and v.startswith(('=', '+', '-', '@', '\t', '\r')) else v
     with open(alvo, 'x', encoding='utf-8-sig', newline='') as f:
         w = csv.writer(f, delimiter=';')
+        if descarte:
+            w.writerow(['Arquivo', 'Bytes', 'Data', 'Tema'])
+            w.writerows([[seguro(v) for v in (p, i['bytes'], i['data'], i['tema'])] for i in itens if i['estado'] == 'descartar' for p in i['copias']])
+            return alvo
         w.writerow(['Situacao', 'Origem', 'Destino', 'Tema', 'Tema_definido_por', 'Data', 'Precisao', 'Fonte_da_data', 'Bytes', 'Outras_copias'])
         for i in itens:
-            s = 'ja copiado' if i['feito'] else 'nao copiar' if i['fora'] else 'copiar'
+            s = 'ja copiado' if i['feito'] else i['estado']
             w.writerow([seguro(v) for v in (s, i['origem'], i['destino'], i['tema'], i['por'], i['data'], i['precisao'], i['fonte'], i['bytes'], ' | '.join(i['copias'][1:]))])
         for r in ruins:
             w.writerow([seguro(v) for v in ('nao foi possivel ler', r['caminho'], '', '', '', '', '', '', r['bytes'], '')])

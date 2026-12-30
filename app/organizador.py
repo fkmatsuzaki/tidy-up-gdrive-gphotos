@@ -1,5 +1,6 @@
 """Assistente do Organizador de Fotos: página local em http://127.0.0.1:8770. Só este computador tem acesso."""
 import argparse
+import hashlib
 import http.cookies
 import http.server
 import json
@@ -9,6 +10,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -16,6 +18,10 @@ from urllib.parse import parse_qs, urlparse
 import nucleo as n
 
 AQUI = Path(__file__).resolve().parent
+# Arquivos da identidade visual. A lista é fechada ao abrir: nenhum outro caminho é servido.
+TIPOS_MARCA = {'.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ttf': 'font/ttf'}
+MARCA = {'/' + p.relative_to(AQUI).as_posix(): p for p in (AQUI / 'marca').rglob('*') if p.suffix in TIPOS_MARCA}
+JANELA = 120  # segundos usados para medir o ritmo
 ESCOLHER = '''import sys,tkinter as t
 from tkinter import filedialog as f
 r=t.Tk();r.withdraw();r.attributes('-topmost',True)
@@ -30,7 +36,8 @@ class Assistente:
         self.token, self.chave, self.nonce = (secrets.token_urlsafe(24) for _ in range(3))
         self.itens, self.ruins, self.resumo, self.avisos = [], [], None, {}
         self.tarefa, self.thread, self.parar = {'nome': '', 'texto': '', 'feito': 0, 'total': 0, 'erro': '', 'resultado': None}, None, threading.Event()
-        self.miniaturas = threading.Semaphore(4)
+        self.fase, self.amostras = '', []
+        self.miniaturas, self.desfazer = threading.Semaphore(4), []
         if self.db.execute('SELECT 1 FROM arquivos LIMIT 1').fetchone() and self.config['destino']:
             self.planejar()
 
@@ -39,14 +46,33 @@ class Assistente:
 
     def progresso(self, texto, feito, total):
         self.tarefa.update(texto=texto, feito=feito, total=total)
+        agora, fase = time.monotonic(), texto.split(':')[0]
+        if fase != self.fase:
+            self.fase, self.amostras = fase, [(agora, feito)]
+        elif feito != self.amostras[-1][1] and agora - self.amostras[-1][0] >= 0.5:
+            L = self.amostras + [(agora, feito)]
+            while len(L) > 2 and L[1][0] < agora - JANELA:
+                L.pop(0)
+            self.amostras = L  # troca a lista inteira: a página pode estar lendo a anterior
         if self.parar.is_set():
             raise n.Parar
+
+    def medida(self):
+        """Ritmo recente (por segundo) e segundos que faltam na fase atual. Vazio enquanto não há medida confiável."""
+        L, t = self.amostras, self.tarefa
+        if not self.ocupado() or not L or not t['total']:
+            return {'ritmo': None, 'restante': None}
+        tempo, andou = time.monotonic() - L[0][0], t['feito'] - L[0][1]
+        if tempo < 5 or andou <= 0:
+            return {'ritmo': None, 'restante': None}
+        return {'ritmo': andou / tempo, 'restante': (t['total'] - t['feito']) * tempo / andou}
 
     def iniciar(self, nome, funcao):
         with self.trava:
             if self.ocupado():
                 raise n.Aviso('Já há uma etapa em andamento.')
             self.parar.clear()
+            self.fase, self.amostras = '', []
             self.tarefa = {'nome': nome, 'texto': 'Começando', 'feito': 0, 'total': 0, 'erro': '', 'resultado': None}
 
             def rodar():
@@ -72,12 +98,38 @@ class Assistente:
             self.resumo = n.resumo(self.itens, self.ruins, self.config)
             self.por_id = {i['origem']: k for k, i in enumerate(self.itens)}
 
+    def mudar(self, origens, tabela, coluna, valor):
+        """Grava a escolha da pessoa para cada foto e guarda o valor anterior, para o Desfazer. Valor vazio volta ao automático."""
+        P = [p for o in origens for p in self.itens[self.por_id[o]]['copias']]
+        antes = [r for p in P for r in self.db.execute(f'SELECT * FROM {tabela} WHERE caminho=?', (p,))]
+        with self.db:
+            self.db.executemany(f'DELETE FROM {tabela} WHERE caminho=?', [(p,) for p in P])
+            if valor:
+                self.db.executemany(f"INSERT INTO {tabela}(caminho,{coluna},quando) VALUES(?,?,datetime('now','localtime'))", [(o, valor) for o in origens])
+        self.desfazer = self.desfazer[-49:] + [(tabela, P, antes)]
+        self.planejar()
+
+    def voltar(self):
+        if not self.desfazer:
+            raise n.Aviso('Não há o que desfazer.')
+        tabela, P, antes = self.desfazer.pop()
+        with self.db:
+            self.db.executemany(f'DELETE FROM {tabela} WHERE caminho=?', [(p,) for p in P])
+            self.db.executemany(f'INSERT INTO {tabela} VALUES(?,?,?)', antes)
+        self.planejar()
+
+    def assinatura(self):
+        """O que, se mudar, exige nova análise."""
+        return json.dumps([self.config[k] for k in ('origens', 'ignorar', 'ia', 'modelo')])
+
     def analisar(self):
         self.avisos = n.inventariar(self.db, self.config, self.progresso)
         n.repetidos(self.db, self.progresso)
         n.datar(self.db, self.progresso)
         if self.config['ia']:
             n.classificar(self.db, self.config, self.progresso)
+        self.config['analisado'] = self.assinatura()
+        n.gravar_config(self.config)
         return {'ok': True}
 
     def copiar(self):
@@ -85,13 +137,14 @@ class Assistente:
         return {'copia': r, 'lista': str(n.exportar(self.itens, self.ruins))}
 
     def estado(self):
-        return {'config': self.config, 'tarefa': {**self.tarefa, 'ativa': self.ocupado()}, 'resumo': self.resumo, 'avisos': self.avisos,
-                'dados': str(n.DADOS)}
+        return {'config': self.config, 'tarefa': {**self.tarefa, **self.medida(), 'ativa': self.ocupado()}, 'resumo': self.resumo, 'avisos': self.avisos,
+                'dados': str(n.DADOS), 'desfazer': len(self.desfazer),
+                'atual': self.config.get('analisado') == self.assinatura()}
 
     def filtrar(self, q):
-        tema, busca, ano = q.get('tema', ''), n.normal(q.get('busca', '')), q.get('ano', '')
+        tema, busca, ano, estado = q.get('tema', ''), n.normal(q.get('busca', '')), q.get('ano', ''), q.get('estado', '')
         return [(k, i) for k, i in enumerate(self.itens)
-                if (not tema or i['tema'] == tema) and (not ano or (i['data'][:4] or 'Sem data') == ano) and (not busca or busca in n.normal(i['origem']))]
+                if (not tema or i['tema'] == tema) and (not estado or i['estado'] == estado) and (not ano or (i['data'][:4] or 'Sem data') == ano) and (not busca or busca in n.normal(i['origem']))]
 
 
 def igual(a, b):
@@ -124,12 +177,13 @@ def criar(porta):
             self.send_response(codigo)
             self.send_header('Content-Type', tipo)
             self.send_header('Content-Length', str(len(corpo)))
-            self.send_header('Cache-Control', 'no-store')
+            # A miniatura traz no endereço uma marca do arquivo (v): se ele mudar, o endereço muda.
+            self.send_header('Cache-Control', 'private, max-age=3600' if tipo in ('image/jpeg', 'font/ttf') else 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
-            self.send_header('Content-Security-Policy', "default-src 'none'; img-src 'self'; connect-src 'self'; "
-                             f"script-src 'nonce-{A.nonce}'; style-src 'nonce-{A.nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+            self.send_header('Content-Security-Policy', "default-src 'none'; img-src 'self'; connect-src 'self'; font-src 'self'; "
+                             f"script-src 'nonce-{A.nonce}'; style-src 'self' 'nonce-{A.nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(corpo)
 
@@ -161,6 +215,8 @@ def criar(porta):
                 return self.enviar('Acesso negado. Abra o organizador pelo arquivo 2_Organizar.'.encode(), 'text/plain; charset=utf-8', 403)
             if u.path == '/':
                 return self.enviar((AQUI / 'pagina.html').read_text(encoding='utf8').replace('__TOKEN__', A.token).replace('__NONCE__', A.nonce).encode(), 'text/html; charset=utf-8')
+            if u.path in MARCA:
+                return self.enviar(MARCA[u.path].read_bytes(), TIPOS_MARCA[MARCA[u.path].suffix])
             if u.path == '/estado':
                 return self.enviar(A.estado())
             if u.path == '/programas':
@@ -181,7 +237,8 @@ def criar(porta):
                     return self.enviar({'total': len(R), 'itens': [
                         {'id': k, 'origem': i['origem'], 'destino': os.path.relpath(i['destino'], raiz) if i['destino'] and n.dentro(i['destino'], raiz) else i['destino'],
                          'tema': i['tema'], 'por': i['por'], 'data': i['data'], 'precisao': i['precisao'], 'fonte': i['fonte'], 'tipo': i['tipo'],
-                         'copias': len(i['copias']), 'fora': i['fora'], 'feito': i['feito']} for k, i in R[pg * 60:pg * 60 + 60]]})
+                         'copias': len(i['copias']), 'estado': i['estado'], 'marcado': i['marcado'], 'feito': i['feito'],
+                         'v': hashlib.sha256(f"{i['origem']}|{i['mtime']}".encode()).hexdigest()[:12]} for k, i in R[pg * 60:pg * 60 + 60]]})
             if u.path == '/imagem':
                 try:
                     i = A.itens[int(q['id'])]
@@ -218,7 +275,7 @@ def criar(porta):
                 raise n.Aviso('Espere a etapa atual terminar, ou clique em Parar.')
             with A.trava:
                 if rota == '/config':
-                    A.config = n.validar(x)
+                    A.config = {**n.validar(x), 'analisado': A.config.get('analisado')}
                     n.gravar_config(A.config)
                     if A.resumo:
                         A.planejar()
@@ -226,21 +283,24 @@ def criar(porta):
                 if rota == '/analisar':
                     n.validar(A.config)
                     return A.iniciar('analise', A.analisar)
+                if rota == '/marcar':
+                    if x['marca'] not in ('copiar', 'pular', 'descartar', ''):
+                        raise n.Aviso('Marca desconhecida.')
+                    A.mudar(x['origens'], 'marcas', 'marca', x['marca'])
+                    return A.estado()
                 if rota == '/tema':
-                    ok = {'acervo', 'fora', ''} | set(n.TEMAS) | {'meu:' + t['nome'] for t in A.config['personalizados']}
-                    if x['tema'] not in ok:
+                    if x['tema'] not in {'acervo', ''} | set(n.TEMAS) | {'meu:' + t['nome'] for t in A.config['personalizados']}:
                         raise n.Aviso('Tema desconhecido.')
-                    L = [A.itens[A.por_id[p]] for p in x['origens']]
-                    with A.db:  # '' volta para a sugestão automática
-                        for i in L:
-                            A.db.executemany('DELETE FROM decisoes WHERE caminho=?', [(p,) for p in i['copias']])
-                            if x['tema']:
-                                A.db.execute("INSERT INTO decisoes VALUES(?,?,datetime('now','localtime'))", (i['origem'], x['tema']))
-                    A.planejar()
+                    A.mudar(x['origens'], 'decisoes', 'tema', x['tema'])
+                    return A.estado()
+                if rota == '/desfazer':
+                    A.voltar()
                     return A.estado()
                 if rota == '/exportar':
-                    return {'arquivo': str(n.exportar(A.itens, A.ruins))}
+                    return {'arquivo': str(n.exportar(A.itens, A.ruins, x.get('descarte') is True))}
                 if rota == '/copiar':
+                    if A.config.get('analisado') != A.assinatura():
+                        raise n.Aviso('As pastas ou opções mudaram. Faça a análise de novo antes de copiar.')
                     if x.get('confirmo') is not True:
                         raise n.Aviso('Marque a confirmação antes de copiar.')
                     if x.get('quantidade') != A.resumo['copiar']:

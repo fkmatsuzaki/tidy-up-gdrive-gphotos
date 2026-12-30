@@ -18,9 +18,15 @@ O Windows pode avisar que o arquivo veio da internet, porque o programa não tem
 |---|---|
 | 1. Pastas | Escolhe o que organizar, o que ignorar e o destino |
 | 2. Separação | Define as pastas, os temas prontos e os seus próprios temas |
-| 3. Análise | Espera o programa achar repetidos e datas |
-| 4. Revisão | Vê as miniaturas, corrige temas e escolhe os álbuns |
+| 3. Análise | Espera o programa achar repetidos e datas. A tela mostra o ritmo, o tempo que falta e o horário previsto para terminar |
+| 4. Revisão | Diz o que fazer com cada foto: copiar, pular ou descartar. Também corrige temas e escolhe os álbuns |
 | 5. Cópia | Confirma. Cada arquivo é copiado e conferido |
+
+**Os três estados de cada foto:**
+
+- **Copiar:** vai para a pasta nova.
+- **Pular:** não é copiada e fica só onde está hoje.
+- **Descartar:** não é copiada e entra numa lista do que você pode excluir. O programa não apaga nada; a decisão e a exclusão são suas.
 
 Comece com uma pasta pequena, para conhecer o resultado antes de usar o acervo inteiro.
 
@@ -76,6 +82,8 @@ O [GUIA](GUIA.md) explica o método por trás do programa.
 | `requisitos.txt` | Versões e hashes das bibliotecas |
 | `testes.py` | Testes com arquivos inventados, em pasta temporária |
 
+A aparência segue a identidade Recorte dos produtos FKM: leia `app/marca/produtos/guia.md` antes de mudar uma tela.
+
 Depois de instalar, rode os testes na pasta do projeto:
 
 ```powershell
@@ -86,4 +94,8 @@ Nunca envie fotos, listas ou bancos de dados reais em um commit. O `.gitignore` 
 
 ## Licença
 
-[MIT](LICENSE). O programa é oferecido sem garantia: teste antes com uma pasta pequena e mantenha um backup.
+O código usa a licença [MIT](LICENSE). O programa é oferecido sem garantia: teste antes com uma pasta pequena e mantenha um backup.
+
+**A marca não está incluída na licença MIT.** O nome e o bloco FKM, os símbolos, os objetos de papel e a identidade Recorte, em `app/marca/assinatura` e `app/marca/produtos`, são de uso reservado. Se você publicar uma versão modificada, troque-os pelos seus.
+
+As fontes têm licença própria (OFL), em `app/marca/fontes`.

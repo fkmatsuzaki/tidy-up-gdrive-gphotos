@@ -144,10 +144,28 @@ def main():
 
     # Decisão da pessoa vence a sugestão e pode ser desfeita
     alvo = str(O / 'Screenshot_20190304-101112.png')
-    post('/tema', {'origens': [alvo], 'tema': 'fora'})
-    assert onde()['Screenshot_20190304-101112.png'] == ''
-    post('/tema', {'origens': [alvo], 'tema': ''})
-    assert onde()['Screenshot_20190304-101112.png'] == P['Screenshot_20190304-101112.png']
+    tela = 'Screenshot_20190304-101112.png'
+    for marca in ('pular', 'descartar'):
+        assert post('/marcar', {'origens': [alvo], 'marca': marca})[1]['resumo']['estados'][marca] == 1
+        assert onde()[tela] == '' and Path(alvo).exists()
+    lista = Path(post('/exportar', {'descarte': True})[1]['arquivo']).read_text(encoding='utf-8-sig').splitlines()
+    assert len(lista) == 2 and tela in lista[1]
+    post('/desfazer', {})
+    assert A.resumo['estados']['pular'] == 1
+    post('/desfazer', {})
+    assert onde()[tela] == P[tela] and post('/desfazer', {})[0] == 400
+    # Marcar uma foto como Copiar vence o "não copiar" do tema
+    assert post('/config', {**A.config, 'temas': {**A.config['temas'], 'capturas': {'acao': 'fora', 'pasta': 'Capturas de tela'}}})[0] == 200
+    assert onde()[tela] == '' and A.resumo['estados']['pular'] == 1
+    post('/marcar', {'origens': [alvo], 'marca': 'copiar'})
+    assert onde()[tela] == P[tela]
+    post('/marcar', {'origens': [alvo], 'marca': ''})
+    assert post('/config', {**A.config, 'temas': {**A.config['temas'], 'capturas': {'acao': 'separar', 'pasta': 'Capturas de tela'}}})[0] == 200
+    # Uma foto repetida: a marca vale para o grupo inteiro
+    rep = str(O / 'DCIM' / 'IMG_0001.JPG')
+    assert post('/marcar', {'origens': [rep], 'marca': 'descartar'})[1]['resumo']['arquivos_descartar'] == 2
+    post('/marcar', {'origens': [rep], 'marca': ''})
+    assert post('/marcar', {'origens': [alvo], 'marca': 'apagar'})[0] == 400
     assert post('/tema', {'origens': [alvo], 'tema': 'inventado'})[0] == 400
     assert pedir(porta, 'GET', '/imagem?id=0', **so_cookie)[0] == 200 and len(get('/itens?busca=praia')['itens']) == 3
     assert Path(post('/exportar', {})[1]['arquivo']).stat().st_size > 500
@@ -161,7 +179,25 @@ def main():
         assert next(i for i in itens if i['origem'] == zap)['tema'] == tema
 
     # Cópia: exige confirmação, não sobrescreve, confere e retoma
+    # Identidade visual: só os arquivos da lista fechada são servidos, e só para quem abriu pelo programa.
+    assert pedir(porta, 'GET', '/marca/produtos/tokens.css', **so_cookie)[0] == 200 and pedir(porta, 'GET', '/marca/produtos/tokens.css')[0] == 403
+    for ruim in ('/marca/../nucleo.py', '/marca/%2e%2e/nucleo.py', '/marca/produtos/guia.md', '/nucleo.py'):
+        assert pedir(porta, 'GET', ruim, **so_cookie)[0] == 404, ruim
+    # Ritmo e tempo que falta: 30 itens em 60 s, com 70 por fazer.
+    guardado, A.ocupado = (A.tarefa, A.amostras), lambda: True
+    A.tarefa, A.amostras = {**A.tarefa, 'feito': 30, 'total': 100}, [(time.monotonic() - 60, 0)]
+    m = A.medida()
+    assert abs(m['ritmo'] - 0.5) < 0.01 and abs(m['restante'] - 140) < 1, m
+    A.tarefa['feito'] = 0
+    assert A.medida()['restante'] is None  # sem avanço, não inventa previsão
+    del A.ocupado
+    A.tarefa, A.amostras = guardado
     q = A.resumo['copiar']
+    certa = dict(A.config)
+    post('/config', {**certa, 'ignorar': []})
+    assert not get('/estado')['atual'] and post('/copiar', {'confirmo': True, 'quantidade': A.resumo['copiar']})[0] == 400  # pastas mudaram: exige nova análise
+    post('/config', certa)
+    assert get('/estado')['atual'] and A.resumo['copiar'] == q
     assert post('/copiar', {'quantidade': q})[0] == 400 and post('/copiar', {'confirmo': True, 'quantidade': q + 1})[0] == 400 and not D.exists()
     intruso = D / P['sem pista.jpg']
     intruso.parent.mkdir(parents=True)
