@@ -1,0 +1,56 @@
+# Ambiente e arquivos gerados pelo Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Dados pessoais criados pelo organizador
+OrganizadorDeFotos/
+config.json
+sessao.txt
+plano_*.csv
+*.csv
+*.sqlite
+*.sqlite-*
+*.db
+*.parcial
+*.log
+*.tmp
+
+# Credenciais
+.env
+.env.*
+*.pem
+*.key
+*.token
+
+# Fotos e vídeos: nenhum deve entrar no repositório
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[gG][iI][fF]
+*.[wW][eE][bB][pP]
+*.[hH][eE][iI][cCfF]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[bB][mM][pP]
+*.[dD][nN][gG]
+*.[cC][rR][23]
+*.[nN][eE][fF]
+*.[aA][rR][wW]
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[wW][mM][vV]
+*.[wW][eE][bB][mM]
+*.3[gG][pP]
+
+# Pacotes e sistema
+*.zip
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
