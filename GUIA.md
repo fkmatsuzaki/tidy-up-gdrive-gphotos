@@ -136,14 +136,14 @@ Depois de confirmar que tudo chegou, de preferência com um novo Takeout, avalie
 
 O Organizador de Fotos cobre as etapas 1 a 6 e a triagem com IA da etapa 9, com um assistente que mostra o plano antes de copiar. Veja o [README](README.md).
 
-Da etapa 11, ele cobre só a [limpeza do Google Drive](GOOGLE_DRIVE.md), que é opcional. O resto do Google Fotos (7, 8 e 10) continua manual: o programa não envia nem apaga nada lá.
+Da etapa 11, ele cobre só a [limpeza do Google Drive](GOOGLE_DRIVE.md), que é opcional e ainda experimental. O resto do Google Fotos (7, 8 e 10) continua manual: o programa não envia nem apaga nada lá.
 
 | Arquivo em `app` | Propósito |
 |---|---|
 | `instalar.ps1` | Confere o que falta e pergunta antes de instalar |
 | `organizador.py` e `pagina.html` | O assistente que abre no navegador |
 | `nucleo.py` | Inventário, repetidos, datas, temas, plano e cópia |
-| `drive.py` | Limpeza opcional do Google Drive |
+| `drive.py` | Limpeza opcional do Google Drive (experimental) |
 | `testes.py` e `testes_drive.py` | Testes automáticos, com arquivos inventados |
 
 ## O que aprendemos

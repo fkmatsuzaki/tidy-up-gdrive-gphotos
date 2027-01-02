@@ -1,4 +1,6 @@
-# Limpar o Google Drive
+# Limpar o Google Drive (experimental)
+
+> **Experimental.** Esta etapa foi testada só com um Google simulado, ainda não com uma conta real. Comece ligando uma pasta pequena do Drive, confira o teste e não esvazie a Lixeira antes de ter certeza de que está tudo no Google Fotos.
 
 Etapa opcional do Organizador de Fotos. Manda para a **Lixeira do Google Drive** as fotos e os vídeos que já estão, idênticos, no Google Fotos e na sua pasta organizada. Serve para quem tem o mesmo acervo guardado duas vezes e paga pelo espaço.
 

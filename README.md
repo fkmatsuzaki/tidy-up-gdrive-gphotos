@@ -21,7 +21,7 @@ O Windows pode avisar que o arquivo veio da internet, porque o programa não tem
 | 3. Análise | Espera o programa achar repetidos e datas. A tela mostra o ritmo, o tempo que falta e o horário previsto para terminar |
 | 4. Revisão | Diz o que fazer com cada foto: copiar, pular ou descartar. Também corrige temas e escolhe os álbuns |
 | 5. Cópia | Confirma. Cada arquivo é copiado e conferido |
-| 6. Google Drive (opcional) | Manda para a Lixeira do Drive o que já está, idêntico, no Google Fotos e na pasta nova |
+| 6. Google Drive (opcional, experimental) | Manda para a Lixeira do Drive o que já está, idêntico, no Google Fotos e na pasta nova |
 
 **Os três estados de cada foto:**
 
@@ -31,7 +31,9 @@ O Windows pode avisar que o arquivo veio da internet, porque o programa não tem
 
 Comece com uma pasta pequena, para conhecer o resultado antes de usar o acervo inteiro.
 
-## Limpar o Google Drive (opcional)
+## Limpar o Google Drive (opcional, experimental)
+
+> **Experimental.** Esta etapa foi testada só com um Google simulado, ainda não com uma conta real. Comece ligando uma pasta pequena do Drive, confira o teste e não esvazie a Lixeira antes de ter certeza de que está tudo no Google Fotos.
 
 Para quem tem as mesmas fotos no Google Drive e no Google Fotos. Não instala nada a mais, mas pede uma **chave do Google criada por você**, de graça: o programa não traz nenhuma, e só você usa a sua.
 
@@ -92,7 +94,7 @@ O [GUIA](GUIA.md) explica o método por trás do programa.
 | `pagina.html` | Tela do assistente, sem bibliotecas externas |
 | `instalar.ps1` | Instalador; com `-Verificar`, só mostra o que falta |
 | `requisitos.txt` | Versões e hashes das bibliotecas |
-| `drive.py` | Limpeza opcional do Google Drive |
+| `drive.py` | Limpeza opcional do Google Drive (experimental) |
 | `testes.py` | Testes com arquivos inventados, em pasta temporária |
 | `testes_drive.py` | Testes da limpeza com um Google simulado |
 

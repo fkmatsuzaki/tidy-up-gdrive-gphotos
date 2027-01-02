@@ -612,7 +612,8 @@ async function drive() {
     return vigiar(drive);
   }
   if (!G) { try { G = await get('/drive'); } catch { return aviso(SEM_RESPOSTA); } if (etapa !== 5) return; }
-  const erro = meu && t.erro && problema(t.erro), n = k => (G.estados[k] || [0, 0])[0];
+  const experimental = h('section', {classe: 'cartao bloco'}, h('h3', {}, 'Etapa experimental'), h('p', {}, 'Ela foi testada só com um Google simulado, ainda não com uma conta real. Comece ligando uma pasta pequena do Drive, confira o teste e não esvazie a Lixeira antes de ter certeza de que está tudo no Google Fotos.'));
+  const erro = [experimental, meu && t.erro && problema(t.erro)], n = k => (G.estados[k] || [0, 0])[0];
   const acoes = h('details', {classe: 'bloco'}, h('summary', {}, 'Mais opções'), h('div', {classe: 'linha'},
     n('sai') + n('fora') > 0 && botao('botao', 'lista', 'Salvar a lista para o Excel', async () => { const j = await post('/drive/exportar'); if (j) { recado('Lista salva em ' + ultimo(j.arquivo)); post('/abrir', {qual: 'dados'}); } }),
     G.na_lixeira > 0 && botao('botao', 'desfazer', 'Restaurar tudo no Drive', () => !G.escrever ? perguntar('Autorizar de novo?', ['Para restaurar, o programa precisa de acesso ao seu Drive. Depois de autorizar, clique de novo em Restaurar.'], 'Autorizar', () => comecarDrive('conectar', {escrever: true}))
