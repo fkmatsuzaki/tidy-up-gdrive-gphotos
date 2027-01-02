@@ -21,6 +21,7 @@ O Windows pode avisar que o arquivo veio da internet, porque o programa não tem
 | 3. Análise | Espera o programa achar repetidos e datas. A tela mostra o ritmo, o tempo que falta e o horário previsto para terminar |
 | 4. Revisão | Diz o que fazer com cada foto: copiar, pular ou descartar. Também corrige temas e escolhe os álbuns |
 | 5. Cópia | Confirma. Cada arquivo é copiado e conferido |
+| 6. Google Drive (opcional) | Manda para a Lixeira do Drive o que já está, idêntico, no Google Fotos e na pasta nova |
 
 **Os três estados de cada foto:**
 
@@ -29,6 +30,14 @@ O Windows pode avisar que o arquivo veio da internet, porque o programa não tem
 - **Descartar:** não é copiada e entra numa lista do que você pode excluir. O programa não apaga nada; a decisão e a exclusão são suas.
 
 Comece com uma pasta pequena, para conhecer o resultado antes de usar o acervo inteiro.
+
+## Limpar o Google Drive (opcional)
+
+Para quem tem as mesmas fotos no Google Drive e no Google Fotos. Não instala nada a mais, mas pede uma **chave do Google criada por você**, de graça: o programa não traz nenhuma, e só você usa a sua.
+
+O programa compara o Drive com o seu Google Takeout, testa com até 10 itens e só continua depois que você confere. Nada é apagado de vez: os itens vão para a Lixeira e podem ser restaurados por 30 dias.
+
+Leia [como criar a chave e usar esta etapa](GOOGLE_DRIVE.md).
 
 ## O que é instalado
 
@@ -46,7 +55,8 @@ Da pista mais forte para a mais fraca: câmera ou vídeo, Google Takeout, nome d
 ## Privacidade e segurança
 
 - As fotos não são enviadas para fora do computador. A IA, se usada, também roda nele.
-- A internet só é usada pelo instalador.
+- A internet é usada pelo instalador e, se você quiser, pela limpeza do Google Drive, que fala direto com o Google. Nenhum conteúdo de foto é enviado nem baixado.
+- A sua chave e o acesso ao Google ficam cifrados com a sua conta do Windows.
 - As listas e os registros ficam na pasta `OrganizadorDeFotos` do seu usuário. Eles contêm nomes de arquivos e pastas seus: não os compartilhe, nem ao relatar um problema.
 - A página do assistente só responde a este computador e ao navegador aberto pelo próprio programa. O endereço tem uma chave que muda a cada uso; não o envie a ninguém.
 - As bibliotecas têm versão fixa e SHA-256 conferido na instalação. Os programas vêm do winget, que faz a própria conferência.
@@ -58,7 +68,7 @@ Achou uma falha de segurança? Use **Security > Report a vulnerability** neste r
 
 ## Limites
 
-- Não envia nem apaga nada no Google Fotos ou no Google Drive. Para incluir o Google Fotos, peça um Google Takeout, extraia os `.zip` e adicione a pasta na etapa 1.
+- Não envia nem apaga nada no Google Fotos. No Google Drive, só manda itens para a Lixeira, e só na etapa opcional. Para incluir o Google Fotos, peça um Google Takeout, extraia os `.zip` e adicione a pasta na etapa 1.
 - Acha arquivos **idênticos**. A mesma foto em tamanhos diferentes conta como duas.
 - Arquivos que estão só na nuvem (OneDrive, Google Drive) são pulados.
 - A IA erra. Revise as sugestões antes de copiar.
@@ -66,6 +76,8 @@ Achou uma falha de segurança? Use **Security > Report a vulnerability** neste r
 - Uma pasta organizada não é um backup. Tenha uma segunda cópia em outro disco.
 
 ## Para desinstalar
+
+Se você usou a limpeza do Google Drive, clique antes em **Mais opções > Esquecer a minha chave**.
 
 Apague esta pasta e a pasta `OrganizadorDeFotos` do seu usuário. Python, FFmpeg e Ollama saem pelas Configurações do Windows.
 
@@ -80,7 +92,9 @@ O [GUIA](GUIA.md) explica o método por trás do programa.
 | `pagina.html` | Tela do assistente, sem bibliotecas externas |
 | `instalar.ps1` | Instalador; com `-Verificar`, só mostra o que falta |
 | `requisitos.txt` | Versões e hashes das bibliotecas |
+| `drive.py` | Limpeza opcional do Google Drive |
 | `testes.py` | Testes com arquivos inventados, em pasta temporária |
+| `testes_drive.py` | Testes da limpeza com um Google simulado |
 
 A aparência segue a identidade Recorte dos produtos FKM: leia `app/marca/produtos/guia.md` antes de mudar uma tela.
 
@@ -88,6 +102,7 @@ Depois de instalar, rode os testes na pasta do projeto:
 
 ```powershell
 app\.venv\Scripts\python.exe app\testes.py
+app\.venv\Scripts\python.exe app\testes_drive.py
 ```
 
 Nunca envie fotos, listas ou bancos de dados reais em um commit. O `.gitignore` já bloqueia os tipos mais comuns.

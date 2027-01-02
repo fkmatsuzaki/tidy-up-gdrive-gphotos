@@ -23,6 +23,8 @@ plano_*.csv
 *.pem
 *.key
 *.token
+client_secret*.json
+google.bin
 
 # Fotos e vídeos: nenhum deve entrar no repositório
 *.[jJ][pP][gG]

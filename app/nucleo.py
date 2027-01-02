@@ -669,13 +669,16 @@ def livre(p):
     return shutil.disk_usage(p).free
 
 
+def seguro(v):
+    """Um nome de arquivo que começa com = + - @ seria lido como fórmula pelo Excel."""
+    return "'" + v if isinstance(v, str) and v.startswith(('=', '+', '-', '@', '\t', '\r')) else v
+
+
 def exportar(itens, ruins, descarte=False):
     """Plano em CSV, para abrir no Excel. Com descarte, uma linha por arquivo marcado para descartar. Cada chamada cria um arquivo novo."""
     base, k = f'{"descartar" if descarte else "plano"}_{time.strftime("%Y-%m-%d_%H%M%S")}', 1
     while (alvo := DADOS / f'{base}{f"_{k}" if k > 1 else ""}.csv').exists():
         k += 1
-    # Um nome de arquivo que começa com = + - @ seria lido como fórmula pelo Excel.
-    seguro = lambda v: "'" + v if isinstance(v, str) and v.startswith(('=', '+', '-', '@', '\t', '\r')) else v
     with open(alvo, 'x', encoding='utf-8-sig', newline='') as f:
         w = csv.writer(f, delimiter=';')
         if descarte:

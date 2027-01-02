@@ -15,6 +15,7 @@ import webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import drive
 import nucleo as n
 
 AQUI = Path(__file__).resolve().parent
@@ -26,6 +27,12 @@ ESCOLHER = '''import sys,tkinter as t
 from tkinter import filedialog as f
 r=t.Tk();r.withdraw();r.attributes('-topmost',True)
 sys.stdout.buffer.write((f.askdirectory(parent=r,title='Escolha a pasta',mustexist=False) or '').encode('utf8'))'''
+ESCOLHER_CHAVE = ESCOLHER.replace("askdirectory(parent=r,title='Escolha a pasta',mustexist=False)", "askopenfilename(parent=r,title='Escolha a chave baixada do Google',filetypes=[('Chave do Google','*.json')])")
+
+
+def janela(codigo):
+    r = subprocess.run([sys.executable, '-I', '-c', codigo], capture_output=True, creationflags=n.SEM_JANELA)
+    return os.path.normpath(p) if (p := r.stdout.decode('utf8').strip()) else ''
 
 
 class Assistente:
@@ -141,6 +148,9 @@ class Assistente:
                 'dados': str(n.DADOS), 'desfazer': len(self.desfazer),
                 'atual': self.config.get('analisado') == self.assinatura()}
 
+    def estado_drive(self):
+        return drive.situacao(self.db, self.config)
+
     def filtrar(self, q):
         tema, busca, ano, estado = q.get('tema', ''), n.normal(q.get('busca', '')), q.get('ano', ''), q.get('estado', '')
         return [(k, i) for k, i in enumerate(self.itens)
@@ -223,6 +233,9 @@ def criar(porta):
                 m = n.modelos_instalados()
                 return self.enviar({'ffmpeg': bool(n.FFMPEG and n.FFPROBE), 'ollama': m is not None, 'modelos': m or [],
                                     'temas': {k: v[0] for k, v in n.TEMAS.items()}})
+            if u.path == '/drive':
+                with A.trava:
+                    return self.enviar(A.estado_drive())
             if u.path == '/albuns':
                 with A.trava:
                     return self.enviar(n.pastas_album(n.grupos(A.db)[0], A.config)[:500])
@@ -269,13 +282,15 @@ def criar(porta):
                 A.parar.set()
                 return
             if rota == '/escolher':
-                r = subprocess.run([sys.executable, '-I', '-c', ESCOLHER], capture_output=True, creationflags=n.SEM_JANELA)
-                return {'pasta': os.path.normpath(p) if (p := r.stdout.decode('utf8').strip()) else ''}
+                return {'pasta': janela(ESCOLHER)}
             if A.ocupado():
                 raise n.Aviso('Espere a etapa atual terminar, ou clique em Parar.')
+            chave = janela(ESCOLHER_CHAVE) if rota == '/drive/chave' else ''
             with A.trava:
+                if chave:
+                    drive.guardar_chave(chave)
                 if rota == '/config':
-                    A.config = {**n.validar(x), 'analisado': A.config.get('analisado')}
+                    A.config = {**n.validar(x), **{k: A.config.get(k) for k in ('analisado', 'drive_takeout', 'drive_pastas')}}
                     n.gravar_config(A.config)
                     if A.resumo:
                         A.planejar()
@@ -306,6 +321,8 @@ def criar(porta):
                     if x.get('quantidade') != A.resumo['copiar']:
                         raise n.Aviso('O plano mudou. Confira os números de novo.')
                     return A.iniciar('copia', A.copiar)
+                if rota.startswith('/drive/'):
+                    return self.drive(rota[7:], x)
                 if rota == '/abrir':
                     p = str(n.DADOS) if x['qual'] == 'dados' else A.config['destino']
                     if not os.path.isdir(p):
@@ -315,6 +332,45 @@ def criar(porta):
                 if rota == '/encerrar':
                     threading.Timer(0.5, self.server.shutdown).start()
                     return
+            raise n.Aviso('Ação desconhecida.')
+
+        def drive(self, acao, x):
+            """Limpeza do Google Drive. Conectar, comparar, testar e limpar são pedidos separados, cada um com o seu clique."""
+            if acao == 'chave':
+                return A.estado_drive()  # a chave já foi guardada, antes da trava
+            if acao == 'conectar':
+                escopo = drive.ESCREVER if x.get('escrever') is True else drive.LER
+                return A.iniciar('drive_conectar', lambda: drive.conectar(escopo, A.progresso))
+            if acao == 'takeout':
+                A.config['drive_takeout'] = str(x['pasta'])
+                n.gravar_config(A.config)
+                return A.estado_drive()
+            if acao == 'comparar':
+                return A.iniciar('drive_comparar', lambda: drive.comparar(A.db, A.config.get('drive_takeout') or '', A.progresso))
+            if acao == 'pastas':
+                A.config['drive_pastas'] = [str(p) for p in x['pastas']]
+                n.gravar_config(A.config)
+                return A.estado_drive()
+            pastas = list(A.config.get('drive_pastas') or [])
+            if acao in ('testar', 'restante'):
+                if x.get('confirmo') is not True:
+                    raise n.Aviso('Falta a sua confirmação.')
+                if acao == 'testar':
+                    return A.iniciar('drive_testar', lambda: drive.testar(A.db, pastas, A.progresso))
+                if x.get('vi_no_google_fotos') is not True:
+                    raise n.Aviso('Confira antes se as fotos do teste continuam no Google Fotos.')
+                if not x.get('quantidade') or x['quantidade'] != len(drive.pendentes(A.db, pastas)):
+                    raise n.Aviso('A lista mudou. Confira os números de novo.')
+                return A.iniciar('drive_restante', lambda: drive.restante(A.db, pastas, A.progresso))
+            if acao == 'desfazer':
+                if x.get('confirmo') is not True:
+                    raise n.Aviso('Falta a sua confirmação.')
+                return A.iniciar('drive_desfazer', lambda: drive.desfazer(A.db, A.progresso))
+            if acao == 'encerrar':
+                drive.encerrar(x.get('esquecer') is True)
+                return A.estado_drive()
+            if acao == 'exportar':
+                return {'arquivo': str(drive.exportar(A.db))}
             raise n.Aviso('Ação desconhecida.')
     s = Servidor(('127.0.0.1', porta), Pagina)  # antes de abrir os dados: se a porta estiver ocupada, para aqui
     A = Assistente()
